@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MISSION 社内ナレッジBot</title>
+  <script src="https://accounts.google.com/gsi/client" async></script>
+  <style>
+    /* ============================================================
+       ミッション経営 ブランドカラー
+       Primary Blue  : #5090ad
+       Mid Blue      : #a7c7d5
+       Light Blue    : #d6e3eb
+       Light Gray    : #ecebeb
+       Accent Rose   : #b15e67
+       Text/Dark     : #595757
+       CTA Orange    : #D4741A
+       BG White      : #ffffff
+    ============================================================ */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Meiryo', 'メイリオ', 'Hiragino Kaku Gothic ProN', sans-serif;
+      font-size: 14px;
+      background: #ecebeb;
+      color: #595757;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── ヘッダー ── */
+    header {
+      background: #5090ad;
+      color: #ffffff;
+      padding: 0 20px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .header-logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* ダイヤモンドグリッド型シンボル */
+    .logo-symbol {
+      width: 32px;
+      height: 32px;
+      flex-shrink: 0;
+    }
+
+    .header-logo .logo-wordmark {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.1;
+    }
+
+    .logo-wordmark .logo-main {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 3px;
+      color: #ffffff;
+    }
+
+    .logo-wordmark .logo-sub {
+      font-size: 10px;
+      letter-spacing: 1px;
+      color: #d6e3eb;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .session-badge {
+      font-size: 11px;
+      background: #a7c7d5;
+      color: #ffffff;
+      padding: 3px 10px;
+      border-radius: 4px;
+      display: none;
+    }
+
+    .session-badge.active { display: block; }
+
+    #btn-new-session {
+      background: transparent;
+      border: 1px solid #a7c7d5;
+      color: #ffffff;
+      padding: 5px 14px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 13px;
+      font-family: inherit;
+      transition: background 0.15s;
+    }
+
+    #btn-new-session:hover { background: #a7c7d5; }
+
+    /* ── レイアウト ── */
+    .main {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    /* ── サイドバー ── */
+    .sidebar {
+      width: 240px;
+      background: #ffffff;
+      border-right: 1px solid #a7c7d5;
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+    }
+
+    .sidebar-header {
+      padding: 0 14px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      color: #ffffff;
+      background: #5090ad;
+    }
+
+    .history-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px;
+    }
+
+    .history-item {
+      padding: 9px 12px;
+      border-radius: 4px;
+      font-size: 13px;
+      color: #595757;
+      margin-bottom: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+      border-left: 3px solid transparent;
+    }
+
+    .history-item:hover { background: #d6e3eb; }
+    .history-item.active {
+      background: #d6e3eb;
+      color: #5090ad;
+      font-weight: 600;
+      border-left-color: #5090ad;
+    }
+
+    .history-empty {
+      padding: 20px;
+      text-align: center;
+      color: #a7c7d5;
+      font-size: 13px;
+    }
+
+    /* ── チャットエリア ── */
+    .chat-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: #ffffff;
+    }
+
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      background: #ecebeb;
+    }
+
+    /* ── ウェルカム画面 ── */
+    .welcome {
+      text-align: center;
+      padding: 50px 20px 40px;
+      color: #595757;
+    }
+
+    .welcome-logo {
+      margin: 0 auto 20px;
+      width: 56px;
+      height: 56px;
+    }
+
+    .welcome h2 {
+      font-size: 20px;
+      font-weight: 700;
+      color: #5090ad;
+      margin-bottom: 8px;
+      letter-spacing: 1px;
+    }
+
+    .welcome p {
+      font-size: 14px;
+      line-height: 1.7;
+      max-width: 440px;
+      margin: 0 auto 28px;
+      color: #595757;
+    }
+
+    /* サジェストバー見出し */
+    .suggest-label {
+      display: inline-block;
+      background: #5090ad;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      padding: 4px 14px;
+      border-radius: 4px;
+      margin-bottom: 14px;
+    }
+
+    .suggested-questions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      max-width: 560px;
+      margin: 0 auto;
+    }
+
+    .suggested-q {
+      background: #ffffff;
+      border: 1px solid #a7c7d5;
+      border-radius: 4px;
+      padding: 7px 14px;
+      font-size: 13px;
+      font-family: inherit;
+      cursor: pointer;
+      color: #5090ad;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .suggested-q:hover {
+      background: #d6e3eb;
+      border-color: #5090ad;
+    }
+
+    /* ── メッセージバブル ── */
+    .message {
+      display: flex;
+      gap: 10px;
+      max-width: 800px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .message.user { flex-direction: row-reverse; }
+
+    .avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      flex-shrink: 0;
+      background: #d6e3eb;
+      color: #5090ad;
+      font-weight: 700;
+      font-size: 12px;
+      letter-spacing: 0;
+    }
+
+    .message.user .avatar {
+      background: #5090ad;
+      color: #ffffff;
+    }
+
+    .bubble {
+      max-width: calc(100% - 44px);
+      padding: 11px 15px;
+      border-radius: 4px;
+      font-size: 14px;
+      line-height: 1.75;
+    }
+
+    .message.bot .bubble {
+      background: #ffffff;
+      border: 1px solid #a7c7d5;
+    }
+
+    .message.user .bubble {
+      background: #5090ad;
+      color: #ffffff;
+    }
+
+    /* ── 参照ドキュメント ── */
+    .sources {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid #d6e3eb;
+    }
+
+    .sources-label {
+      display: inline-block;
+      background: #5090ad;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      padding: 3px 10px;
+      border-radius: 4px;
+      margin-bottom: 10px;
+    }
+
+    .source-item {
+      background: #d6e3eb;
+      border: 1px solid #a7c7d5;
+      border-radius: 4px;
+      padding: 7px 12px;
+      margin-bottom: 5px;
+      font-size: 13px;
+    }
+
+    .source-item a {
+      color: #5090ad;
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    .source-item a:hover { text-decoration: underline; }
+
+    /* ── ローディング ── */
+    .loading-bubble {
+      background: #ffffff;
+      border: 1px solid #a7c7d5;
+      border-radius: 4px;
+      padding: 13px 16px;
+    }
+
+    .dots { display: flex; gap: 5px; }
+
+    .dots span {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #5090ad;
+      animation: bounce 1.2s infinite;
+    }
+
+    .dots span:nth-child(2) { animation-delay: 0.2s; }
+    .dots span:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes bounce {
+      0%, 60%, 100% { transform: translateY(0); opacity: 0.35; }
+      30% { transform: translateY(-5px); opacity: 1; }
+    }
+
+    /* ── 入力エリア ── */
+    .input-area {
+      padding: 14px 20px;
+      background: #ffffff;
+      border-top: 1px solid #a7c7d5;
+    }
+
+    .input-wrapper {
+      max-width: 800px;
+      margin: 0 auto;
+      display: flex;
+      gap: 8px;
+      align-items: flex-end;
+      background: #ffffff;
+      border: 1.5px solid #a7c7d5;
+      border-radius: 4px;
+      padding: 8px 8px 8px 14px;
+      transition: border-color 0.15s;
+    }
+
+    .input-wrapper:focus-within { border-color: #5090ad; }
+
+    #user-input {
+      flex: 1;
+      border: none;
+      background: transparent;
+      font-size: 14px;
+      font-family: inherit;
+      line-height: 1.5;
+      resize: none;
+      min-height: 24px;
+      max-height: 120px;
+      outline: none;
+      color: #595757;
+    }
+
+    #user-input::placeholder { color: #a7c7d5; }
+
+    /* 送信ボタン = CTA Orange */
+    #send-btn {
+      width: 38px;
+      height: 38px;
+      background: #D4741A;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s;
+      flex-shrink: 0;
+    }
+
+    #send-btn:hover { background: #b85f12; }
+    #send-btn:disabled { background: #a7c7d5; cursor: not-allowed; }
+    #send-btn svg { width: 17px; height: 17px; fill: white; }
+
+    .input-hint {
+      max-width: 800px;
+      margin: 5px auto 0;
+      font-size: 11px;
+      color: #a7c7d5;
+      text-align: center;
+    }
+
+    /* ── エラー ── */
+    .error-bubble {
+      background: #fff5f5;
+      border: 1px solid #b15e67;
+      color: #b15e67;
+      border-radius: 4px;
+      padding: 11px 15px;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    @media (max-width: 640px) {
+      .sidebar { display: none; }
+    }
+
+    /* ── ログイン画面 ── */
+    #login-screen {
+      position: fixed;
+      inset: 0;
+      background: #ecebeb;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+
+    .login-card {
+      background: #ffffff;
+      border: 1px solid #a7c7d5;
+      border-radius: 4px;
+      padding: 48px 44px 44px;
+      text-align: center;
+      width: 360px;
+    }
+
+    .login-logo-wrap {
+      margin-bottom: 20px;
+    }
+
+    .login-title {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 3px;
+      color: #5090ad;
+      margin-bottom: 4px;
+    }
+
+    .login-subtitle {
+      font-size: 12px;
+      color: #a7c7d5;
+      letter-spacing: 1px;
+      margin-bottom: 32px;
+    }
+
+    .login-desc {
+      font-size: 13px;
+      color: #595757;
+      line-height: 1.7;
+      margin-bottom: 28px;
+    }
+
+    #google-signin-btn-container {
+      display: flex;
+      justify-content: center;
+    }
+
+    /* ── ヘッダー ユーザー表示 ── */
+    .header-user {
+      display: none;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .header-user-name {
+      font-size: 13px;
+      color: #d6e3eb;
+    }
+
+    .header-user-avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 4px;
+      object-fit: cover;
+      border: 1px solid #a7c7d5;
+    }
+
+    /* ── ユーザーアバター（チャット） ── */
+    .avatar img {
+      width: 34px;
+      height: 34px;
+      border-radius: 4px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .header-user-initial {
+      width: 30px;
+      height: 30px;
+      border-radius: 4px;
+      background: #a7c7d5;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ログイン画面 -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-logo-wrap">
+      <img src="mk_rogo1のコピー.jpg" alt="MISSION ミッション経営" style="width:160px;height:auto;">
+    </div>
+    <div class="login-subtitle">社内ナレッジ Bot</div>
+    <p class="login-desc">社内ドキュメントを検索・回答します。<br>Googleアカウントでログインしてください。</p>
+    <div id="google-signin-btn-container"></div>
+  </div>
+</div>
+
+<header>
+  <div class="header-logo">
+    <img src="mk_rogo2のコピー.jpg" alt="MISSION ミッション経営" style="height:38px;width:auto;">
+  </div>
+  <div class="header-actions">
+    <div class="header-user" id="header-user">
+      <span class="header-user-name" id="header-user-name"></span>
+      <img class="header-user-avatar" id="header-user-avatar" src="" alt="" style="display:none;">
+    </div>
+    <span class="session-badge" id="session-badge">セッション継続中</span>
+    <button id="btn-new-session">新しい会話</button>
+    <button id="btn-logout" style="display:none;background:transparent;border:1px solid #a7c7d5;color:#d6e3eb;padding:5px 12px;border-radius:4px;cursor:pointer;font-size:12px;font-family:inherit;" onclick="logoutUser()">ログアウト</button>
+  </div>
+</header>
+
+<div class="main">
+  <aside class="sidebar">
+    <div class="sidebar-header">会話履歴</div>
+    <div class="history-list" id="history-list">
+      <div class="history-empty">まだ会話がありません</div>
+    </div>
+  </aside>
+
+  <div class="chat-area">
+    <div class="messages" id="messages">
+      <div class="welcome" id="welcome">
+        <img src="mk_rogo1のコピー.jpg" alt="MISSION ミッション経営" style="width:120px;height:auto;margin-bottom:4px;">
+        <h2>社内ナレッジ Bot</h2>
+        <p>社内ドキュメントについて何でもお聞きください。<br>Vertex AI Search が最適な回答を生成します。</p>
+        <div class="suggest-label">よくある質問</div>
+        <div class="suggested-questions">
+          <button class="suggested-q" onclick="sendSuggestion(this)">価格設定の改善方法は？</button>
+          <button class="suggested-q" onclick="sendSuggestion(this)">顧客対応システムとは？</button>
+          <button class="suggested-q" onclick="sendSuggestion(this)">セールスファネルの作り方</button>
+          <button class="suggested-q" onclick="sendSuggestion(this)">ファンを増やす方法</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="input-area">
+      <div class="input-wrapper">
+        <textarea id="user-input" placeholder="質問を入力してください..." rows="1"></textarea>
+        <button id="send-btn" onclick="sendMessage()" title="送信">
+          <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+        </button>
+      </div>
+      <div class="input-hint">Enter で送信 / Shift+Enter で改行</div>
+    </div>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script>
+// ============================================================
+// Vertex AI Search API (v1alpha)
+// ============================================================
+const BASE = 'https://discoveryengine.googleapis.com/v1alpha';
+
+function engineBase() {
+  return `projects/${CONFIG.projectId}/locations/${CONFIG.location}/collections/default_collection/engines/${CONFIG.engineId}`;
+}
+
+function searchEndpoint() {
+  return `${BASE}/${engineBase()}/servingConfigs/${CONFIG.servingConfig}:search`;
+}
+
+function answerEndpoint() {
+  return `${BASE}/${engineBase()}/servingConfigs/${CONFIG.servingConfig}:answer`;
+}
+
+function newSessionName() {
+  return `${engineBase()}/sessions/-`;
+}
+
+// ============================================================
+// 状態
+// ============================================================
+let sessionName = null;
+let currentQueryId = '';
+let isLoading = false;
+let currentUser = null;
+
+// sessionStorage からユーザー情報を復元
+(function restoreSession() {
+  try {
+    const saved = sessionStorage.getItem('currentUser');
+    if (saved) {
+      currentUser = JSON.parse(saved);
+      // ログイン画面を非表示にしてヘッダーを更新
+      document.addEventListener('DOMContentLoaded', () => {
+        applyUserToUI(currentUser);
+      });
+    }
+  } catch (e) { /* ignore */ }
+})();
+
+// ============================================================
+// Google ログイン
+// ============================================================
+function applyUserToUI(user) {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('header-user-name').textContent = user.name;
+
+  const headerUser = document.getElementById('header-user');
+  const avatarEl   = document.getElementById('header-user-avatar');
+
+  if (user.picture) {
+    avatarEl.src = user.picture;
+    avatarEl.style.display = 'block';
+    avatarEl.onerror = () => {
+      // 画像読み込み失敗時はイニシャルで代替
+      avatarEl.style.display = 'none';
+      const init = document.createElement('div');
+      init.className = 'header-user-initial';
+      init.textContent = user.initial;
+      headerUser.insertBefore(init, avatarEl);
+    };
+  } else {
+    avatarEl.style.display = 'none';
+    // イニシャルアバターを表示
+    const existing = headerUser.querySelector('.header-user-initial');
+    if (!existing) {
+      const init = document.createElement('div');
+      init.className = 'header-user-initial';
+      init.textContent = user.initial;
+      headerUser.insertBefore(init, avatarEl);
+    }
+  }
+
+  headerUser.style.display = 'flex';
+  const logoutBtn = document.getElementById('btn-logout');
+  if (logoutBtn) logoutBtn.style.display = 'block';
+}
+
+function logoutUser() {
+  try { sessionStorage.removeItem('currentUser'); } catch (e) {}
+  currentUser = null;
+  if (typeof google !== 'undefined') {
+    try { google.accounts.id.disableAutoSelect(); } catch (e) {}
+  }
+  location.reload();
+}
+
+async function handleCredentialResponse(response) {
+  // UTF-8 対応の JWT デコード（atob は Latin-1 のため漢字が化ける）
+  const base64Url = response.credential.split('.')[1];
+  const base64    = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+  const json      = decodeURIComponent(
+    atob(base64).split('').map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join('')
+  );
+  const payload = JSON.parse(json);
+
+  const picture = payload.picture || '';
+  console.log('[Google Login] payload.picture:', picture);
+
+  currentUser = {
+    name:    payload.name  || '',
+    email:   payload.email || '',
+    picture: picture,
+    initial: (payload.name || '?').charAt(0).toUpperCase()
+  };
+
+  // sessionStorage に保存してリロード後もログイン維持
+  try { sessionStorage.setItem('currentUser', JSON.stringify(currentUser)); } catch (e) {}
+
+  applyUserToUI(currentUser);
+}
+
+window.addEventListener('load', () => {
+  // sessionStorage に保存済みユーザーがいればログイン画面をスキップ
+  if (currentUser) {
+    applyUserToUI(currentUser);
+    return;
+  }
+  if (typeof google === 'undefined') return;
+  google.accounts.id.initialize({
+    client_id: CONFIG.googleClientId,
+    callback:  handleCredentialResponse,
+    auto_select: false
+  });
+  google.accounts.id.renderButton(
+    document.getElementById('google-signin-btn-container'),
+    { theme: 'outline', size: 'large', locale: 'ja', shape: 'rectangular' }
+  );
+});
+
+// ============================================================
+// API 呼び出し (Step 1: search)
+// ============================================================
+async function callSearch(query) {
+  const body = {
+    query: query,
+    pageSize: 10,
+    queryExpansionSpec: { condition: 'AUTO' },
+    spellCorrectionSpec: { mode: 'AUTO' },
+    languageCode: 'ja',
+    userInfo: { timeZone: 'Asia/Tokyo' },
+    session: sessionName || newSessionName()
+  };
+
+  const res = await fetch(searchEndpoint(), {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${CONFIG.token}`
+    },
+    body: JSON.stringify(body)
+  });
+
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`[search] ${res.status} ${res.statusText}\n${errText}`);
+  }
+
+  return await res.json();
+}
+
+// ============================================================
+// API 呼び出し (Step 2: answer)
+// ============================================================
+async function callAnswer(query, queryId, session) {
+  const body = {
+    query: {
+      text: query,
+      ...(queryId ? { queryId } : {})
+    },
+    session: session,
+    relatedQuestionsSpec: { enable: true },
+    answerGenerationSpec: {
+      ignoreAdversarialQuery: true,
+      ignoreNonAnswerSeekingQuery: false,
+      ignoreLowRelevantContent: true,
+      includeCitations: true,
+      modelSpec: { modelVersion: 'stable' }
+    }
+  };
+
+  const res = await fetch(answerEndpoint(), {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${CONFIG.token}`
+    },
+    body: JSON.stringify(body)
+  });
+
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`[answer] ${res.status} ${res.statusText}\n${errText}`);
+  }
+
+  return await res.json();
+}
+
+// ============================================================
+// セッション管理
+// ============================================================
+function newSession() {
+  sessionName = null;
+  currentQueryId = '';
+  clearMessages();
+  updateSessionBadge();
+}
+
+function updateSessionBadge() {
+  const badge = document.getElementById('session-badge');
+  if (sessionName) {
+    const sid = sessionName.split('/').pop();
+    badge.textContent = `セッション: ${sid.slice(0, 12)}`;
+    badge.classList.add('active');
+  } else {
+    badge.classList.remove('active');
+  }
+}
+
+// ============================================================
+// UI ヘルパー
+// ============================================================
+function clearMessages() {
+  document.getElementById('messages').innerHTML = `
+    <div class="welcome" id="welcome">
+      <img src="mk_rogo1のコピー.jpg" alt="MISSION ミッション経営" style="width:120px;height:auto;margin-bottom:4px;">
+      <h2>社内ナレッジ Bot</h2>
+      <p>社内ドキュメントについて何でもお聞きください。<br>Vertex AI Search が最適な回答を生成します。</p>
+      <div class="suggest-label">よくある質問</div>
+      <div class="suggested-questions">
+        <button class="suggested-q" onclick="sendSuggestion(this)">価格設定の改善方法は？</button>
+        <button class="suggested-q" onclick="sendSuggestion(this)">顧客対応システムとは？</button>
+        <button class="suggested-q" onclick="sendSuggestion(this)">セールスファネルの作り方</button>
+        <button class="suggested-q" onclick="sendSuggestion(this)">ファンを増やす方法</button>
+      </div>
+    </div>`;
+}
+
+function escapeHtml(s) {
+  return String(s || '')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function hideWelcome() {
+  const w = document.getElementById('welcome');
+  if (w) w.remove();
+}
+
+function appendMessage(role, content, sources) {
+  hideWelcome();
+  const msgs = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.className = `message ${role}`;
+
+  const avatar = document.createElement('div');
+  avatar.className = 'avatar';
+  if (role === 'user' && currentUser) {
+    if (currentUser.picture) {
+      const img = document.createElement('img');
+      img.src = currentUser.picture;
+      img.alt = currentUser.name;
+      avatar.style.background = 'transparent';
+      avatar.appendChild(img);
+      img.onerror = () => {
+        // 画像取得失敗 → イニシャル表示
+        avatar.removeChild(img);
+        avatar.style.background = '';
+        avatar.textContent = currentUser.initial;
+      };
+    } else {
+      // picture なし → イニシャルアバター
+      avatar.textContent = currentUser.initial;
+    }
+  } else {
+    avatar.textContent = role === 'bot' ? 'AI' : (currentUser?.initial || 'YOU');
+  }
+
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  bubble.innerHTML = escapeHtml(content).replace(/\n/g, '<br>');
+
+  if (sources && sources.length > 0) {
+    const sd = document.createElement('div');
+    sd.className = 'sources';
+    sd.innerHTML = '<div class="sources-label">参照ドキュメント</div>';
+    sources.slice(0, 5).forEach(src => {
+      const info = src.structuredDocumentInfo;
+      const title = info?.title
+        || src.title
+        || src.document?.derivedStructData?.title
+        || src.chunkInfo?.documentMetadata?.title
+        || '文書';
+      const uri = info?.uri || '';
+      const item = document.createElement('div');
+      item.className = 'source-item';
+      item.innerHTML = uri
+        ? `<div class="source-title"><a href="${escapeHtml(uri)}" target="_blank" rel="noopener">${escapeHtml(title)}</a></div>`
+        : `<div class="source-title">${escapeHtml(title)}</div>`;
+      sd.appendChild(item);
+    });
+    bubble.appendChild(sd);
+  }
+
+  div.appendChild(avatar);
+  div.appendChild(bubble);
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function appendError(text) {
+  hideWelcome();
+  const msgs = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.className = 'message bot';
+  div.innerHTML = `<div class="avatar">AI</div><div class="error-bubble">${escapeHtml(text)}</div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function showLoading() {
+  hideWelcome();
+  const msgs = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.id = 'loading-msg';
+  div.className = 'message bot';
+  div.innerHTML = `<div class="avatar">AI</div><div class="loading-bubble"><div class="dots"><span></span><span></span><span></span></div></div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function removeLoading() {
+  const el = document.getElementById('loading-msg');
+  if (el) el.remove();
+}
+
+function addToHistory(question) {
+  const list = document.getElementById('history-list');
+  const empty = list.querySelector('.history-empty');
+  if (empty) empty.remove();
+  list.querySelectorAll('.history-item').forEach(el => el.classList.remove('active'));
+
+  let item = list.querySelector(`[data-key="${sessionName || '_new'}"]`);
+  if (!item) {
+    item = document.createElement('div');
+    item.className = 'history-item active';
+    item.dataset.key = sessionName || '_new';
+    list.prepend(item);
+  }
+  item.textContent = question;
+  item.title = question;
+  item.classList.add('active');
+}
+
+// ============================================================
+// メッセージ送信
+// ============================================================
+async function sendMessage() {
+  if (isLoading) return;
+
+  const input = document.getElementById('user-input');
+  const query = input.value.trim();
+  if (!query) return;
+
+  input.value = '';
+  input.style.height = 'auto';
+  isLoading = true;
+  document.getElementById('send-btn').disabled = true;
+
+  appendMessage('user', query);
+  addToHistory(query);
+  showLoading();
+
+  try {
+    // Step 1: search → セッション名・queryId を取得
+    const searchData = await callSearch(query);
+
+    const newSess = searchData.sessionInfo?.name || sessionName || newSessionName();
+    const queryId  = searchData.sessionInfo?.queryId || '';
+
+    // Step 2: answer → 回答生成
+    const data = await callAnswer(query, queryId, newSess);
+
+    // セッション・queryId を更新（フォローアップのため）
+    if (data.session?.name) {
+      const wasNew = !sessionName;
+      sessionName = data.session.name;
+      updateSessionBadge();
+      if (wasNew) {
+        const active = document.querySelector('.history-item.active');
+        if (active) active.dataset.key = sessionName;
+      }
+    } else if (newSess !== newSessionName()) {
+      const wasNew = !sessionName;
+      sessionName = newSess;
+      updateSessionBadge();
+      if (wasNew) {
+        const active = document.querySelector('.history-item.active');
+        if (active) active.dataset.key = sessionName;
+      }
+    }
+    currentQueryId = queryId;
+
+    const answerText = data.answer?.answerText || '回答を取得できませんでした。';
+    const sources = data.answer?.references || [];
+
+    removeLoading();
+    appendMessage('bot', answerText, sources);
+
+  } catch (err) {
+    removeLoading();
+    appendError(`エラーが発生しました:\n${err.message}`);
+    console.error(err);
+  } finally {
+    isLoading = false;
+    document.getElementById('send-btn').disabled = false;
+    input.focus();
+  }
+}
+
+function sendSuggestion(btn) {
+  document.getElementById('user-input').value = btn.textContent;
+  sendMessage();
+}
+
+// ============================================================
+// イベント
+// ============================================================
+document.getElementById('user-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+});
+
+document.getElementById('user-input').addEventListener('input', function() {
+  this.style.height = 'auto';
+  this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+});
+
+document.getElementById('btn-new-session').addEventListener('click', newSession);
+
+updateSessionBadge();
+</script>
+</body>
+</html>
